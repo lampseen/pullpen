@@ -115,3 +115,35 @@ fn a_pr_pullpen_merged_stays_gone_while_the_forge_catches_up() {
     a.synced(AGENT, stale, 23);
     assert!(a.sections[AGENT].prs.iter().any(|p| p.id == held), "after five minutes the forge is believed");
 }
+
+const REFUSAL: &str = "Repository rule violations found\n\nCode scanning is still expecting 1 result from CodeQL for 768b47a or c356697. Alerts not introduced by this pull request might have been detected because the code changes were too large.";
+
+fn text(l: &[crate::span::Span]) -> String {
+    l.iter().map(|x| x.text.as_str()).collect()
+}
+
+/// A forge's reason in two paragraphs: the message line is one row (#47).
+#[test]
+fn a_forge_error_with_line_breaks_is_one_line() {
+    let mut a = app();
+    a.error(&format!(":merge #8: {REFUSAL}"), Mode::Normal);
+    let line = text(&a.message.as_ref().unwrap().line);
+    assert!(line.starts_with("E  :merge #8: Repository rule violations found Code scanning is still"), "{line}");
+    assert!(!line.contains('\n'));
+    a.forge_down(Forge::GitHub, "github.com\nis down".into());
+    assert_eq!(text(a.log.back().unwrap()), "E  github.com is down");
+}
+
+/// The message line cuts a long reason; the panel is where all of it is read.
+#[test]
+fn the_messages_panel_wraps_a_long_entry_instead_of_cutting_it() {
+    let mut a = app();
+    a.error("short", Mode::Normal);
+    a.error(&format!(":merge #8: {REFUSAL}"), Mode::Normal);
+    let rows: Vec<String> = act::messages_panel(&a.log, 40).iter().map(|l| text(l)).collect();
+    assert!(rows.iter().all(|r| r.chars().count() == crate::views::help::PANEL_W), "every row is the panel's width");
+    assert!(rows.iter().any(|r| r.trim() == "E  short"), "an entry that fits is left as it is");
+    let all = rows.iter().map(|r| r.trim()).collect::<Vec<_>>().join(" ");
+    assert!(all.contains("because the code changes were too large."), "{all}");
+    assert!(!all.contains('…'));
+}

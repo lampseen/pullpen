@@ -730,7 +730,7 @@ impl App {
     /// recovers (design §10).
     pub fn forge_down(&mut self, f: Forge, msg: String) {
         if self.err.as_ref().is_none_or(|(_, m)| *m != msg) {
-            self.log.push_back(markup(&format!("{{r|E  {}}}", act::esc(&msg))));
+            self.log.push_back(markup(&format!("{{r|E  {}}}", act::one_line(&msg))));
         }
         self.err = Some((f, msg));
     }
@@ -750,7 +750,7 @@ impl App {
     }
 
     pub fn error(&mut self, text: &str, mode: Mode) {
-        self.say(markup(&format!("{{r|E  {}}}", act::esc(text))), mode);
+        self.say(markup(&format!("{{r|E  {}}}", act::one_line(text))), mode);
     }
 }
 

@@ -79,3 +79,10 @@ fn overlay_replaces_cells_and_remerges() {
 fn wrap_is_greedy_and_never_splits_words() {
     assert_eq!(wrap("aa bb cc dddddd", 5), vec!["aa bb", "cc", "dddddd"]);
 }
+
+#[test]
+fn untab_widens_each_tab_to_the_next_multiple_of_eight() {
+    assert_eq!(untab("\tgo test"), "        go test");
+    assert_eq!(untab("ab\tc\td"), "ab      c       d");
+    assert_eq!(untab("no tabs"), "no tabs");
+}

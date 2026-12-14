@@ -161,3 +161,21 @@ fn a_check_that_finishes_without_the_pr_updating_refetches_the_detail() {
     let fx = a.wants();
     assert!(fx.iter().any(|e| matches!(e, Effect::FetchDetail(id) if *id == prs[0].id)), "{fx:?}");
 }
+
+/// A Makefile recipe line: the tab is columns the pane counts, so the text
+/// after it is where the buffer believes it is (#41).
+#[test]
+fn a_tab_in_a_diff_line_is_widened_to_spaces() {
+    use pullpen_core::diff::{DiffLine, FileDiff, Hunk, Kind};
+    let line = DiffLine { old: Some(4), new: None, kind: Kind::Removed, text: "\tgo test -race ./...".into() };
+    let f = FileDiff {
+        path: "Makefile".into(),
+        additions: 0,
+        deletions: 1,
+        hunks: vec![Hunk { header: "@@ -4 +4 @@".into(), lines: vec![line] }],
+    };
+    let rows = crate::views::detail::diff_rows(&f);
+    let text: String = rows[2].iter().map(|x| x.text.as_str()).collect();
+    assert!(text.ends_with("-         go test -race ./..."), "{text:?}");
+    assert!(!text.contains('\t'));
+}

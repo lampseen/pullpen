@@ -10,14 +10,21 @@ use pullpen_core::{
 use super::{App, DefaultMethod, Effect, Input};
 use crate::keymap::Key;
 use crate::palette::Tok;
-use crate::span::{Line, fit, lr, markup, s, sp, with_bg};
+use crate::span::{Line, fit, lr, markup, s, sp, width, with_bg};
 use crate::views::chrome::Mode;
 use crate::views::help::PANEL_W;
+use crate::views::markdown::wrap;
 
 /// Markup has no escape; a brace in a title or a forge message would open a
 /// tag. Full-width braces read the same and cannot.
 pub fn esc(t: &str) -> String {
     t.replace('{', "｛").replace('}', "｝")
+}
+
+/// Forge text for the message line: its line breaks and runs of blanks
+/// become single spaces, since the line is one row.
+pub fn one_line(t: &str) -> String {
+    esc(&t.split_whitespace().collect::<Vec<_>>().join(" "))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -258,8 +265,13 @@ pub fn messages_panel(log: &VecDeque<Line>, h: usize) -> Vec<Line> {
     if log.is_empty() {
         out.push(pad(&markup("{d|nothing yet}")));
     }
-    for l in log.iter().skip(log.len().saturating_sub(room)) {
-        out.push(pad(&fit(l, PANEL_W - 6, true)));
+    // Wrapped, not cut: the message line shows one row of a forge's reason,
+    // and this is where the rest of it is read.
+    let wide = PANEL_W - 6;
+    let rows: Vec<Line> =
+        log.iter().flat_map(|l| if width(l) > wide { wrap(l, wide, 3) } else { vec![l.clone()] }).collect();
+    for l in rows.iter().skip(rows.len().saturating_sub(room)) {
+        out.push(pad(l));
     }
     out.push(pad(&[]));
     out
