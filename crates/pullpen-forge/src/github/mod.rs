@@ -30,6 +30,7 @@ struct Rules {
     checks: Vec<String>,
     strict: bool,
     methods: Option<Vec<MergeMethod>>,
+    scanning: Vec<String>,
 }
 
 pub struct GitHub {
@@ -250,6 +251,13 @@ fn parse_rules(list: &Value) -> Rules {
                         .filter_map(|c| c["context"].as_str().map(String::from)),
                 );
             }
+            Some("code_scanning") => r.scanning.extend(
+                p["code_scanning_tools"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|t| t["tool"].as_str().map(String::from)),
+            ),
             _ => {}
         }
     }
@@ -522,6 +530,7 @@ impl GitHub {
             e.requires_up_to_date |= rules.strict || behind;
             e.auto_merge_off = r["autoMergeAllowed"] == false;
             e.can_admin = r["viewerCanAdminister"] == true;
+            e.scanning = rules.scanning.clone();
         }
         let login = s(n, "/author/login");
         let am = &n["autoMergeRequest"];
@@ -544,6 +553,7 @@ impl GitHub {
             reviews: Reviews { have, need, approved_by, changes_requested: decision == "CHANGES_REQUESTED", pending },
             mergeable,
             mergeable_now: matches!(s(n, "/mergeStateStatus"), "CLEAN" | "UNSTABLE" | "HAS_HOOKS"),
+            held: s(n, "/mergeStateStatus") == "BLOCKED",
             // GitHub keeps the request on a PR after it merges or closes.
             auto_merge: (!am.is_null() && s(n, "/state") == "OPEN").then(|| AutoMerge {
                 method: method(s(am, "/mergeMethod")).unwrap_or(default),

@@ -14,6 +14,7 @@ use crate::span::{Line, fit, lr, markup, s, sp, width, with_bg};
 use crate::views::chrome::Mode;
 use crate::views::help::PANEL_W;
 use crate::views::markdown::wrap;
+use crate::views::words::rule;
 
 /// Markup has no escape; a brace in a title or a forge message would open a
 /// tag. Full-width braces read the same and cannot.
@@ -172,6 +173,7 @@ fn not_ready(waits: &[Wait]) -> String {
             Wait::Train { position, length } => format!("merge train position {position} of {length}"),
             Wait::Behind { base } => format!("behind {base}"),
             Wait::Mergeability => "mergeability not known yet".into(),
+            Wait::Rule { scanning } => format!("{} pending", rule(scanning)),
         })
         .collect::<Vec<_>>()
         .join(", ")
@@ -190,6 +192,7 @@ fn waiting_on(waits: &[Wait]) -> String {
             Wait::Train { position, length } => format!("the merge train ({position} of {length})"),
             Wait::Behind { base } => format!("an update from {base}"),
             Wait::Mergeability => "the mergeability check".into(),
+            Wait::Rule { scanning } => rule(scanning),
         })
         .collect();
     match parts.len() {

@@ -25,6 +25,15 @@ fn wait_clause(w: &Wait) -> String {
         Wait::Train { position, length } => format!("the merge train ({position} of {length})"),
         Wait::Behind { base } => format!("an update from {base}"),
         Wait::Mergeability => "the forge's mergeability check".into(),
+        Wait::Rule { scanning } => rule(scanning),
+    }
+}
+
+/// What a PR held by a rule waits on, as far as the repo's rules say.
+pub fn rule(scanning: &[String]) -> String {
+    match scanning {
+        [] => "a branch rule".into(),
+        tools => format!("code scanning ({})", tools.join(", ")),
     }
 }
 

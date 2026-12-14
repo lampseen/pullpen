@@ -23,6 +23,7 @@ fn pr(n: u64) -> Pr {
             mergeable: Mergeable::Clean,
             auto_merge: None,
             mergeable_now: false,
+            held: false,
             merge_train: None,
             state: PrState::Open,
             updated_at: Timestamp(0),
@@ -59,4 +60,19 @@ fn blocked_names_the_first_blocker_and_the_key_that_helps() {
     p.mergeable = pullpen_core::Mergeable::Conflict;
     let v = verdict(&p, &Capabilities::default());
     assert_eq!(verdict_long(&p, &v), "Conflicts with main. :checkout to resolve.");
+}
+
+#[test]
+fn held_by_a_rule_names_code_scanning_where_the_repo_requires_it() {
+    let mut p = pr(1);
+    p.checks.required_passed = 9;
+    p.checks.running = 0;
+    p.reviews.have = 1;
+    p.held = true;
+    let caps = Capabilities { scanning: vec!["CodeQL".into()], ..Default::default() };
+    let v = verdict(&p, &caps);
+    assert_eq!(verdict_long(&p, &v), "Waiting on code scanning (CodeQL). A arms auto-merge.");
+    assert_eq!(verdict_short(&p, &v), "waiting on code scanning (CodeQL)");
+    let v = verdict(&p, &Capabilities::default());
+    assert_eq!(verdict_short(&p, &v), "waiting on a branch rule");
 }
