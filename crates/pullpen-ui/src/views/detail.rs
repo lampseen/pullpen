@@ -10,7 +10,7 @@ use super::chrome::{Status, status};
 use super::list::pad_start;
 use super::words::verdict_long;
 use crate::palette::Tok;
-use crate::span::{Line, Span, fit, lr, markup, s, sp};
+use crate::span::{Line, Span, fit, lr, markup, s, sp, untab};
 
 pub const LW: usize = 56;
 const FACT_W: usize = 59;
@@ -235,7 +235,7 @@ pub fn diff_rows(f: &FileDiff) -> Vec<Line> {
             out.push(vec![
                 s(format!("{} {}  ", n(l.old), n(l.new)), Tok::Faint),
                 s(sign, fg),
-                s(format!(" {}", l.text), fg),
+                s(format!(" {}", untab(&l.text)), fg),
             ]);
         }
     }

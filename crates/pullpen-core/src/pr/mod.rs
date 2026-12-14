@@ -149,6 +149,10 @@ pub struct Pr {
     /// check where it cannot read which are required.
     #[serde(default)]
     pub mergeable_now: bool,
+    /// The forge says a rule stops this merging. It says so for the rules
+    /// pullpen reads too, so it only decides anything once those are met.
+    #[serde(default)]
+    pub held: bool,
     pub auto_merge: Option<AutoMerge>,
     pub merge_train: Option<MergeTrainPos>,
     pub state: PrState,
@@ -206,6 +210,9 @@ pub struct Capabilities {
     /// The signed-in user may change the repo's settings.
     #[serde(default)]
     pub can_admin: bool,
+    /// The code scanning tools whose results a rule requires before a merge.
+    #[serde(default)]
+    pub scanning: Vec<String>,
 }
 
 /// The one-cell answer to "safe to merge?". Variants are in glyph precedence
@@ -233,6 +240,7 @@ pub fn readiness(pr: &Pr, caps: &Capabilities) -> Readiness {
         || pr.reviews.short()
         || pr.mergeable == Mergeable::Unknown
         || (pr.mergeable == Mergeable::Behind && caps.requires_up_to_date)
+        || pr.held
     {
         Readiness::Waiting
     } else {

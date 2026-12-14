@@ -530,6 +530,25 @@ fn what_github_would_merge_at_once_is_marked_so_it_is_never_armed() {
     }
 }
 
+/// BLOCKED is the forge refusing the merge; the tool names come from the
+/// ruleset's code scanning rule (#46).
+#[test]
+fn a_blocked_pr_is_held_and_the_rules_name_the_scanning_tools() {
+    let g = GitHub::with_api("github.com", "http://x", "t".into(), Agents::default(), "", false);
+    let rules = parse_rules(&json!([
+        { "type": "code_scanning", "parameters": { "code_scanning_tools": [
+            { "tool": "CodeQL", "security_alerts_threshold": "high_or_higher", "alerts_threshold": "errors" } ] } },
+        { "type": "deletion", "parameters": null }
+    ]));
+    assert_eq!(rules.scanning, ["CodeQL"]);
+    let mut n = node();
+    for (status, held) in [("BLOCKED", true), ("CLEAN", false), ("BEHIND", false), ("UNKNOWN", false)] {
+        n["mergeStateStatus"] = json!(status);
+        assert_eq!(g.to_pr(&n, &rules).held, held, "{status}");
+    }
+    assert_eq!(g.capabilities()["github.com/o/r"].scanning, ["CodeQL"]);
+}
+
 fn job_at(url: &str, state: CheckState) -> JobRun {
     JobRun {
         id: "1".into(),

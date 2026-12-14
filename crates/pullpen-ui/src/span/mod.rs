@@ -236,5 +236,18 @@ pub fn wrap(text: &str, w: usize) -> Vec<String> {
     out
 }
 
+/// `text` with each tab widened to the next multiple of eight columns, as a
+/// terminal would, so that the columns counted are the columns drawn.
+pub fn untab(text: &str) -> String {
+    let mut out = String::new();
+    for c in text.chars() {
+        match c {
+            '\t' => out.push_str(&" ".repeat(8 - out.chars().count() % 8)),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests;

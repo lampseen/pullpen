@@ -164,6 +164,7 @@ pub trait Forge: Send + Sync {
 | approve | `POST /pulls/:n/reviews {event: APPROVE}` | `POST /merge_requests/:iid/approve` |
 | conflict | `mergeable == CONFLICTING` | `has_conflicts` / `detailed_merge_status` |
 | behind base | `mergeStateStatus == BEHIND` | `detailed_merge_status == need_rebase` |
+| held by a rule | `mergeStateStatus == BLOCKED` with nothing above to blame: WAITING, naming the tools of the ruleset's `code_scanning` rule when it has one | — |
 | squash | `squash` | `squash: true` on merge |
 | rebase merge | `rebase` | fast-forward merge method (project setting `merge_method = ff`) |
 

@@ -58,6 +58,10 @@ pub fn paint(lines: &[Line], buf: &mut Buffer, area: Rect, theme: &Theme) {
         for span in line {
             let st = theme.style(span.fg, span.bg, span.bold, span.underline);
             for c in span.text.chars().take((right - x) as usize) {
+                // A cell holds one column. A control character moves the
+                // terminal's cursor instead, and everything after it lands
+                // where the buffer does not know to clear.
+                let c = if c.is_control() { ' ' } else { c };
                 buf[(x, y)].set_char(theme.glyphs.map(c)).set_style(st);
                 x += 1;
             }
@@ -67,3 +71,6 @@ pub fn paint(lines: &[Line], buf: &mut Buffer, area: Rect, theme: &Theme) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

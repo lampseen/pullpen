@@ -8,11 +8,28 @@ use crate::pr::*;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Wait {
-    Ci { passed: u32, total: u32 },
-    Reviews { have: u32, need: u32, pending: Vec<String> },
-    Train { position: u32, length: u32 },
-    Behind { base: String },
+    Ci {
+        passed: u32,
+        total: u32,
+    },
+    Reviews {
+        have: u32,
+        need: u32,
+        pending: Vec<String>,
+    },
+    Train {
+        position: u32,
+        length: u32,
+    },
+    Behind {
+        base: String,
+    },
     Mergeability,
+    /// A rule nothing else here accounts for. `scanning` names the tools the
+    /// repo requires results from, which is the likeliest such rule.
+    Rule {
+        scanning: Vec<String>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -60,6 +77,9 @@ pub fn verdict(pr: &Pr, caps: &Capabilities) -> Verdict {
     }
     if let Some(t) = pr.merge_train {
         waits.push(Wait::Train { position: t.position, length: t.length });
+    }
+    if waits.is_empty() && pr.held {
+        waits.push(Wait::Rule { scanning: caps.scanning.clone() });
     }
     if waits.is_empty() { Verdict::Ready } else { Verdict::Waiting(waits) }
 }
