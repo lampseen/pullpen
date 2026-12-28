@@ -16,13 +16,19 @@ permissions:
   id-token: write
   attestations: write
 
+# Two runs for one tag would race to create one release.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   # The gates run again here rather than trusting the branch: a tag can be
   # pushed at any commit, including one CI never saw.
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -52,8 +58,9 @@ jobs:
           - { target: x86_64-pc-windows-msvc, os: windows-latest, name: windows_amd64 }
           - { target: aarch64-pc-windows-msvc, os: windows-11-arm, name: windows_arm64 }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -77,7 +84,7 @@ jobs:
           New-Item -ItemType Directory -Force dist/pkg | Out-Null
           Copy-Item target/${{ matrix.target }}/release/pullpen.exe, LICENSE, README.md dist/pkg/
           Compress-Archive -Path dist/pkg/* -DestinationPath dist/pullpen_${{ matrix.name }}.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pullpen_${{ matrix.name }}
           path: dist/pullpen_${{ matrix.name }}.*
@@ -86,9 +93,10 @@ jobs:
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
@@ -97,7 +105,7 @@ jobs:
       # the archives alone would leave the file that vouches for them
       # swappable by whoever could swap them.
       - id: attest
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             dist/pullpen_*.tar.gz
