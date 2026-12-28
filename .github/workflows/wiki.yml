@@ -15,11 +15,16 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: copy wiki/ to the wiki
         env:
           TOKEN: ${{ secrets.WIKI_TOKEN || github.token }}
